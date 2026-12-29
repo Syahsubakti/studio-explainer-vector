@@ -4,9 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       composition:
-        description: "Nama Komposisi (ComicMotionVideo / DemoCalmVector)"
+        description: "Pilih ID Komposisi"
         required: true
+        type: choice
         default: "ComicMotionVideo"
+        options:
+          - "ComicMotionVideo"
+          - "DemoCalmVector"
       aspect_ratio:
         description: "Pilihan Resolusi Video"
         required: true
@@ -100,9 +104,11 @@ jobs:
       - name: 7. Render Video Final MP4 (Mode Turbo CPU)
         run: |
           mkdir -p out
+          SAFE_RATIO=$(echo "${{ inputs.aspect_ratio }}" | tr ':' 'x')
+          echo "SAFE_RATIO=$SAFE_RATIO" >> "$GITHUB_ENV"
           if [ "${{ inputs.composition }}" = "ComicMotionVideo" ]; then
             PROPS="{\"aspectRatio\":\"${{ inputs.aspect_ratio }}\",\"projectFolder\":\"${{ inputs.project_folder }}\",\"audioFile\":\"${{ inputs.audio_file }}\",\"imageExt\":\"${{ inputs.image_ext }}\"}"
-            npx remotion render src/index.ts "${{ inputs.composition }}" "out/${{ inputs.composition }}-${{ inputs.project_folder }}.mp4" --props="$PROPS" --codec=h264 --concurrency=4 --image-format=jpeg --jpeg-quality=85 --x264-preset=veryfast --crf=22
+            npx remotion render src/index.ts "${{ inputs.composition }}" "out/${{ inputs.composition }}-${{ inputs.project_folder }}-${SAFE_RATIO}.mp4" --props="$PROPS" --codec=h264 --concurrency=4 --image-format=jpeg --jpeg-quality=85 --x264-preset=veryfast --crf=22
           else
             npx remotion render src/index.ts "${{ inputs.composition }}" "out/${{ inputs.composition }}.mp4" --codec=h264 --concurrency=4 --image-format=jpeg --jpeg-quality=85 --x264-preset=veryfast --crf=22
           fi
@@ -110,5 +116,5 @@ jobs:
       - name: 8. Upload Hasil MP4 Siap Unduh ke Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: video-${{ inputs.composition }}-${{ inputs.project_folder }}-${{ inputs.aspect_ratio }}
+          name: video-${{ inputs.composition }}-${{ inputs.project_folder }}-${{ env.SAFE_RATIO }}
           path: out/*.mp4
