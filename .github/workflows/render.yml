@@ -4,32 +4,111 @@ on:
   workflow_dispatch:
     inputs:
       composition:
-        description: 'ID Komposisi Video (contoh: HelloWorld atau DemoCalmVector)'
+        description: "Nama Komposisi (ComicMotionVideo / DemoCalmVector)"
         required: true
-        default: 'HelloWorld'
+        default: "ComicMotionVideo"
+      aspect_ratio:
+        description: "Pilihan Resolusi Video"
+        required: true
+        type: choice
+        default: "9:16"
+        options:
+          - "9:16"
+          - "16:9"
+          - "4:5"
+          - "1:1"
+      project_folder:
+        description: "Nama Folder Gambar di public/scenes/"
+        required: true
+        default: "popcorn-brain"
+      audio_file:
+        description: "Path Audio di dalam public/"
+        required: true
+        default: "audio/popcorn-brain.mp3"
+      image_ext:
+        description: "Format File Gambar dari Google Flow"
+        required: true
+        type: choice
+        default: "jpg"
+        options:
+          - "jpg"
+          - "png"
+          - "jpeg"
+          - "webp"
+      whisper_model:
+        description: "Akurasi Whisper AI (small = akurat, base = lebih cepat)"
+        required: true
+        type: choice
+        default: "small"
+        options:
+          - "small"
+          - "base"
+      auto_sync_whisper:
+        description: "Sinkronisasi Otomatis Audio, 40 Adegan & Subtitel via Whisper AI"
+        required: true
+        type: boolean
+        default: true
 
 jobs:
   render:
     runs-on: ubuntu-latest
     steps:
-      - name: Ambil Kode Proyek
+      - name: 1. Checkout repositori
         uses: actions/checkout@v4
 
-      - name: Siapkan Node.js
+      - name: 2. Setup Python & Cache Model Whisper AI
+        if: ${{ inputs.composition == 'ComicMotionVideo' && inputs.auto_sync_whisper }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 3. Cache Pip & HuggingFace Whisper
+        if: ${{ inputs.composition == 'ComicMotionVideo' && inputs.auto_sync_whisper }}
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.cache/huggingface
+          key: py-whisper-comic-v1-${{ inputs.whisper_model || 'small' }}
+          restore-keys: |
+            py-whisper-comic-v1-
+
+      - name: 4. Jalankan Sinkronisasi Presisi Whisper AI
+        if: ${{ inputs.composition == 'ComicMotionVideo' && inputs.auto_sync_whisper }}
+        run: |
+          pip install --quiet faster-whisper
+          python3 scripts/sync-whisper.py --audio "public/${{ inputs.audio_file }}" --model "${{ inputs.whisper_model || 'small' }}" --lang id
+
+      - name: 5. Setup Node.js & Cache NPM
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: 'npm'
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.npm
+            node_modules
+          key: node-remotion-comic-v1-${{ hashFiles('package.json') }}
+          restore-keys: |
+            node-remotion-comic-v1-
 
-      - name: Instal Dependensi
-        run: npm ci
+      - name: 6. Install Dependensi & Pastikan Browser Remotion Siap
+        run: |
+          npm install
+          npx remotion browser ensure
 
-      - name: Render Video ke MP4
-        run: npx remotion render ${{ github.event.inputs.composition }} out/${{ github.event.inputs.composition }}.mp4 --codec=h264
+      - name: 7. Render Video Final MP4 (Mode Turbo CPU)
+        run: |
+          mkdir -p out
+          if [ "${{ inputs.composition }}" = "ComicMotionVideo" ]; then
+            PROPS="{\"aspectRatio\":\"${{ inputs.aspect_ratio }}\",\"projectFolder\":\"${{ inputs.project_folder }}\",\"audioFile\":\"${{ inputs.audio_file }}\",\"imageExt\":\"${{ inputs.image_ext }}\"}"
+            npx remotion render src/index.ts "${{ inputs.composition }}" "out/${{ inputs.composition }}-${{ inputs.project_folder }}.mp4" --props="$PROPS" --codec=h264 --concurrency=4 --image-format=jpeg --jpeg-quality=85 --x264-preset=veryfast --crf=22
+          else
+            npx remotion render src/index.ts "${{ inputs.composition }}" "out/${{ inputs.composition }}.mp4" --codec=h264 --concurrency=4 --image-format=jpeg --jpeg-quality=85 --x264-preset=veryfast --crf=22
+          fi
 
-      - name: Unggah Hasil MP4 (Artifacts)
+      - name: 8. Upload Hasil MP4 Siap Unduh ke Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: video-${{ github.event.inputs.composition }}
-          path: out/${{ github.event.inputs.composition }}.mp4
-          retention-days: 7
+          name: video-${{ inputs.composition }}-${{ inputs.project_folder }}-${{ inputs.aspect_ratio }}
+          path: out/*.mp4

@@ -1,3 +1,9 @@
+import comicCaptionsMeta from "./videos/comic-motion/captions.json";
+import { ComicMotionVideo } from "./videos/comic-motion/ComicMotionVideo";
+import { comicMotionSchema, RESOLUTION_MAP } from "./videos/comic-motion/types";
+import { PopcornBrain40, popcornBrain40Schema } from "./videos/popcorn-brain-40/PopcornBrain40";
+import { PopcornBrainVertical } from "./videos/popcorn-brain/PopcornBrainVertical";
+import { popcornBrainSchema } from "./videos/popcorn-brain/schema";
 import { DemoCalmVector, demoCalmSchema } from "./videos/demo-calm-vector/DemoCalmVector";
 import { Composition, Folder } from "remotion";
 import { HelloWorld } from "./HelloWorld";
@@ -9,6 +15,68 @@ import { Title } from "./HelloWorld/Title";
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      <Composition
+        id="ComicMotionVideo"
+        component={ComicMotionVideo}
+        durationInFrames={Math.ceil((Number((comicCaptionsMeta as { durationSeconds?: number }).durationSeconds) || 132) * 30)}
+        fps={30}
+        width={1080}
+        height={1920}
+        schema={comicMotionSchema}
+        calculateMetadata={({ props }) => {
+          const dim = RESOLUTION_MAP[props.aspectRatio];
+          const durSec = Number((comicCaptionsMeta as { durationSeconds?: number }).durationSeconds) || 132;
+          return {
+            width: dim.width,
+            height: dim.height,
+            durationInFrames: Math.ceil(durSec * 30),
+          };
+        }}
+        defaultProps={{
+          aspectRatio: "9:16",
+          projectFolder: "popcorn-brain",
+          imageExt: "jpg",
+          audioFile: "audio/popcorn-brain.mp3",
+          enableAudio: true,
+          enableSfx: true,
+          enableCaptions: true,
+        }}
+      />
+<Composition
+        id="PopcornBrain40"
+        component={PopcornBrain40}
+        durationInFrames={795}
+        fps={30}
+        width={1080}
+        height={1920}
+        schema={popcornBrain40Schema}
+        defaultProps={{
+          topic: "kesehatan",
+          enableAudio: true,
+          enableSfx: true,
+          audioFile: "audio/popcorn-brain.mp3",
+        }}
+      />
+      <Composition
+        id="PopcornBrainVertical"
+        component={PopcornBrainVertical}
+        durationInFrames={3960}
+        fps={30}
+        width={1080}
+        height={1920}
+        schema={popcornBrainSchema}
+        defaultProps={{
+          topic: "kesehatan",
+          enableAudio: true,
+          audioFile: "audio/popcorn-brain.mp3",
+          audioVolume: 1,
+          scene2StartSec: 6,
+          scene3StartSec: 37,
+          scene4StartSec: 68,
+          scene5StartSec: 101,
+          scene6StartSec: 121,
+        }}
+      />
       <Composition
         id="DemoCalmVector"
         component={DemoCalmVector}
