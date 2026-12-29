@@ -15,6 +15,13 @@ TYPO_MAP = {
     "virjinia": "Virginia",
     "disetrumnya": "disetrum",
     "notif": "notifikasi",
+    "amygdala": "amigdala",
+    "amigdalanya": "amigdala",
+    "velkro": "velcro",
+    "teplon": "teflon",
+    "negativiti": "negativity",
+    "diupdate": "di-update",
+    "greget": "greget",
 }
 
 ALIGN_ALIASES = {
@@ -22,9 +29,15 @@ ALIGN_ALIASES = {
     "ga": ["enggak"],
     "nggak": ["enggak"],
     "ngga": ["enggak"],
+    "1": ["satu"],
+    "2": ["dua"],
+    "3": ["tiga"],
+    "5": ["lima"],
+    "10": ["sepuluh"],
     "15": ["lima", "belas"],
     "190": ["seratus", "sembilan", "puluh"],
-    "3": ["tiga"],
+    "diupdate": ["di", "update"],
+    "di-update": ["di", "update"],
 }
 
 
@@ -125,9 +138,10 @@ def main():
         str(audio_path),
         language=args.lang,
         initial_prompt=(
-            "Edukasi psikologi dan sains bahasa Indonesia yang jelas. Percaya enggak, disetrum listrik, "
-            "Universitas Virginia, lima belas menit, seratus sembilan puluh kali, Popcorn Brain, dopamin, "
-            "notifikasi, Default Mode Network, bengkel kreativitas, tantangan tiga menit, kolom komentar."
+            "Edukasi psikologi bahasa Indonesia yang jelas dan akurat. Negativity bias, amigdala, "
+            "alarm bahaya, super paranoid, di-update, perekat velcro, licin seperti teflon, "
+            "menetralisir luka, sepuluh pujian, satu hinaan, jam dua pagi, lima pengalaman positif, "
+            "lima detik, lima hari, terngiang-ngiang, kolom komentar."
         ),
         word_timestamps=True,
         vad_filter=True,
