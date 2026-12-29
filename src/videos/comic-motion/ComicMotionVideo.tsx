@@ -34,6 +34,16 @@ interface CaptionsPayload {
 const SCENES = timelineData as ComicSceneItem[];
 const CAPTIONS_PAYLOAD = rawCaptionsData as unknown as CaptionsPayload;
 
+// Format teks: hanya huruf pertama pada awal tampilan yang kapital, selebihnya huruf kecil
+const formatSentenceCaseWord = (rawWord: string, isFirstInChunk: boolean): string => {
+  const lower = rawWord.toLowerCase();
+  if (!isFirstInChunk) return lower;
+  return lower.replace(
+    /^([^a-zA-ZÀ-ÿ]*)([a-zA-ZÀ-ÿ])/,
+    (_match, prefix: string, firstChar: string) => `${prefix}${firstChar.toUpperCase()}`
+  );
+};
+
 // Bangun cadangan kapsul 4-kata bila captions.json lokal belum diisi Whisper
 const buildFallbackChunks = (): CaptionChunk[] => {
   const chunks: CaptionChunk[] = [];
@@ -175,7 +185,7 @@ const ComicSceneView: React.FC<{
   );
 };
 
-// Subtitel Presisi ala bekti-reels-studio-v2 — TANPA efek melembung, anti keluar jalur
+// Subtitel Presisi: Fon Arial Ramping, Latar Hitam Transparan, Kapital Awal Saja, Tanpa Efek Melembung
 const SyncedSubtitleLayer: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
@@ -192,9 +202,9 @@ const SyncedSubtitleLayer: React.FC = () => {
     <div
       style={{
         position: "absolute",
-        bottom: isVertical ? Math.round(height * 0.15) : Math.round(height * 0.08),
-        left: Math.round(width * 0.055),
-        right: Math.round(width * 0.055),
+        bottom: isVertical ? Math.round(height * 0.155) : Math.round(height * 0.08),
+        left: Math.round(width * 0.06),
+        right: Math.round(width * 0.06),
         display: "flex",
         justifyContent: "center",
         pointerEvents: "none",
@@ -202,42 +212,44 @@ const SyncedSubtitleLayer: React.FC = () => {
     >
       <div
         style={{
-          width: "100%",
-          maxWidth: isVertical ? 960 : 1480,
+          width: "fit-content",
+          maxWidth: isVertical ? 900 : 1400,
           boxSizing: "border-box",
+          backgroundColor: "rgba(0, 0, 0, 0.72)",
+          padding: isVertical ? "14px 30px" : "12px 26px",
+          borderRadius: 18,
           display: "flex",
           flexWrap: "wrap",
           justifyContent: "center",
           alignItems: "center",
-          rowGap: 8,
-          columnGap: isVertical ? 18 : 16,
+          rowGap: 6,
+          columnGap: isVertical ? 14 : 12,
           textAlign: "center",
+          fontFamily: "Arial, Helvetica, sans-serif",
         }}
       >
         {activeCaption.words.map((w, idx) => {
           const isSpeaking = nowSec >= w.start - 0.04 && nowSec <= w.end + 0.06;
           const isSpoken = nowSec > w.end + 0.06;
+          const displayWord = formatSentenceCaseWord(w.word, idx === 0);
 
           return (
             <span
               key={`${idx}-${w.start}`}
               style={{
-                fontSize: isVertical ? 52 : 44,
-                fontWeight: 900,
-                lineHeight: 1.24,
-                textTransform: "uppercase",
+                fontFamily: "Arial, Helvetica, sans-serif",
+                fontSize: isVertical ? 46 : 38,
+                fontWeight: 700,
+                lineHeight: 1.28,
                 color: isSpeaking
                   ? "#FFD166"
                   : isSpoken
                   ? "#FFFFFF"
-                  : "rgba(241, 245, 249, 0.72)",
-                WebkitTextStroke: "3px #090D1E",
-                paintOrder: "stroke fill",
-                textShadow:
-                  "0 5px 0 #090D1E, 3px 3px 0 #090D1E, -3px 3px 0 #090D1E, 0 -2px 0 #090D1E",
+                  : "rgba(255, 255, 255, 0.78)",
+                textShadow: "0 2px 4px rgba(0, 0, 0, 0.75)",
               }}
             >
-              {w.word}
+              {displayWord}
             </span>
           );
         })}
@@ -261,7 +273,7 @@ export const ComicMotionVideo: React.FC<ComicMotionProps> = ({
     <AbsoluteFill
       style={{
         backgroundColor: "#141C17",
-        fontFamily: "'Segoe UI', 'Inter', system-ui, sans-serif",
+        fontFamily: "Arial, Helvetica, sans-serif",
       }}
     >
       {enableAudio && audioFile ? <Audio src={staticFile(audioFile)} volume={1} /> : null}
